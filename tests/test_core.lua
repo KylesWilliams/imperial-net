@@ -13,3 +13,17 @@ assert(l:allow("p") and not l:allow("p"))
 l:forget("p")
 assert(l:allow("p") and l:allow("p"))
 print("Networking core tests passed")
+
+local copy=N.compileSchema(schema)
+schema.name.maxLength=1
+assert(N.validate(copy,{name="hello",count=2}))
+assert(not N.validate(schema,{name="hello",count=2}))
+for _,bad in ipairs({
+    {a={type="table"}}, {a={type="string",maxLength=-1}},
+    {a={type="number",min=5,max=1}}, {a={type="number",max=math.huge}},
+    {a={type="boolean",integer=true}}, {a={type="string",optional=1}},
+    {["bad key"]={type="string"}}, {a={type="string",typo=true}}
+}) do
+    assert(not pcall(function() N.compileSchema(bad) end))
+end
+print("Schema compilation tests passed")
