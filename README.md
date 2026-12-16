@@ -1,21 +1,21 @@
 # Imperial Net
 
-**Status: Planning / pre-alpha. No working implementation or released package yet.**
+[![CI](https://github.com/KylesWilliams/imperial-net/actions/workflows/tests.yml/badge.svg)](https://github.com/KylesWilliams/imperial-net/actions)
 
-A GLua networking toolkit for typed messages, validation, rate limiting and safer client-server communication.
+**v0.1.0 development preview · MIT · GLua**
 
-## Planned scope
+Opt-in client-to-server JSON messages with flat typed fields, a 4096-byte payload limit, per-player global and per-channel token buckets and mandatory application authorization.
 
-- Typed message schemas and payload bounds
-- Explicit server-side authorization and validation
-- Per-player rate limits and diagnostics
+Copy to garrysmod/addons/imperial-net. Register on the server:
 
-## First milestone
+```lua
+ImperialNet.register("example", {text={type="string",maxLength=64}},
+    function(ply, payload) return ply:IsAdmin() end,
+    function(ply, payload) print("Example received") end)
+```
 
-A documented example rejects malformed and unauthorized messages; mocked tests and a staging-server test verify limits.
+Call on an authorized client: `ImperialNet.send("example", {text="hello"})`.
 
-See [ROADMAP.md](ROADMAP.md) for the implementation plan. Please do not treat this repository as an installable package until the first working preview is published and tested.
+All client payloads remain untrusted. The authorizer must enforce permissions, ownership and state constraints for every action. Only fixed developer-defined channels are supported. No RPC, server-to-client transport, compression, encryption or automatic trust is provided. Rate limits mitigate some application-level abuse but are not DDoS protection. Do not use this unverified preview for production-sensitive actions.
 
-Part of Imperial Open Source. Independent community project; not affiliated with Facepunch, Valve or Discord. No private Imperial server code or proprietary assets are included.
-
-Existing companion tools: [Model Tools](https://github.com/KylesWilliams/imperial-model-tools), [DevKit](https://github.com/KylesWilliams/imperial-devkit), [UI](https://github.com/KylesWilliams/imperial-ui).
+Run `lua5.1 tests/test_core.lua`. Tests cover pure validation and token buckets; engine net framing, malformed traffic and dedicated-server behavior still require game testing. CI configured. No private server files included.
