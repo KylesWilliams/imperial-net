@@ -1,4 +1,7 @@
-if SERVER then AddCSLuaFile("imperial_net/core.lua") end
+if SERVER then
+    AddCSLuaFile("imperial_net/core.lua")
+    AddCSLuaFile("imperial_net/rpc.lua")
+end
 ImperialNet=include("imperial_net/core.lua")
 local N=ImperialNet
 local maxBytes=4096
@@ -111,4 +114,27 @@ else
             if not ok then ErrorNoHalt("[ImperialNet] Client handler failed for "..id.."\n") end
         end)
     end
+end
+
+local RPC=include("imperial_net/rpc.lua")
+if SERVER then
+    function N.registerRPC(name,requestSchema,responseSchema,authorize,canReply,handler)
+        return RPC.server(N,name,requestSchema,responseSchema,authorize,canReply,handler)
+    end
+else
+    local endpoints={}
+    local count=0
+    function N.rpcClient(name,requestSchema,responseSchema)
+        assert(count<64,"RPC endpoint limit")
+        assert(not endpoints[name],"RPC endpoint already registered")
+        local endpoint=RPC.client(N,name,requestSchema,responseSchema,SysTime,function()
+            ErrorNoHalt("[ImperialNet] RPC callback failed\n")
+        end)
+        endpoints[name]=endpoint
+        count=count+1
+        return endpoint
+    end
+    hook.Add("Think","ImperialNet.RPCTimeouts",function()
+        for _,endpoint in pairs(endpoints) do endpoint:poll() end
+    end)
 end
