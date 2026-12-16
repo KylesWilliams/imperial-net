@@ -16,6 +16,7 @@ if SERVER then
     end)
     function N.register(name,schema,authorize,handler)
         assert(type(schema)=="table" and type(authorize)=="function" and type(handler)=="function","schema, authorizer and handler required")
+        schema=N.compileSchema(schema)
         local id=channel(name)
         assert(not registered[id],"channel already registered")
         registered[id]=true
