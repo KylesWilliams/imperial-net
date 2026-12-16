@@ -1,5 +1,31 @@
 local N={}
-N.version="0.1.0"
+N.version="0.2.0"
+-- Validate and copy developer schemas once at registration.
+function N.compileSchema(schema)
+    assert(type(schema)=="table","schema must be a table")
+    local copy,count={},0
+    local function finite(v) return type(v)=="number" and v==v and math.abs(v)~=math.huge end
+    local allowed={type=true,optional=true,maxLength=true,integer=true,min=true,max=true}
+    for field,rule in pairs(schema) do
+        count=count+1
+        assert(count<=64 and type(field)=="string" and #field<=64 and field:match("^[%a_][%w_]*$"),"invalid schema field")
+        assert(type(rule)=="table","invalid field rule")
+        assert(rule.type=="string" or rule.type=="number" or rule.type=="boolean","unsupported field type")
+        for k in pairs(rule) do assert(allowed[k],"unknown rule option") end
+        assert(rule.optional==nil or type(rule.optional)=="boolean","invalid optional flag")
+        if rule.maxLength~=nil then
+            assert(rule.type=="string" and finite(rule.maxLength) and rule.maxLength>=0 and rule.maxLength<=4096 and rule.maxLength%1==0,"invalid string length")
+        end
+        if rule.integer~=nil then assert(rule.type=="number" and type(rule.integer)=="boolean","invalid integer flag") end
+        if rule.min~=nil then assert(rule.type=="number" and finite(rule.min),"invalid minimum") end
+        if rule.max~=nil then assert(rule.type=="number" and finite(rule.max),"invalid maximum") end
+        assert(rule.min==nil or rule.max==nil or rule.min<=rule.max,"invalid numeric range")
+        local item={}
+        for k,v in pairs(rule) do item[k]=v end
+        copy[field]=item
+    end
+    return copy
+end
 function N.validate(schema, payload)
     if type(schema)~="table" or type(payload)~="table" then return false,"expected object" end
     for name in pairs(payload) do
