@@ -1,5 +1,5 @@
 local N={}
-N.version="0.2.0"
+N.version="0.3.0"
 -- Validate and copy developer schemas once at registration.
 function N.compileSchema(schema)
     assert(type(schema)=="table","schema must be a table")
